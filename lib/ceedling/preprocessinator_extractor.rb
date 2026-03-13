@@ -8,6 +8,7 @@
 require 'ceedling/constants'
 require 'ceedling/encodinator'
 require 'ceedling/parsing_parcels'
+require 'stringio'
 
 class PreprocessinatorExtractor 
  
@@ -80,6 +81,10 @@ class PreprocessinatorExtractor
 
   # `input` must have the interface of IO -- StringIO for testing or File in typical use
   def extract_file_as_array_from_expansion(input, filepath)
+    # Strip null bytes that GCC -E may embed in preprocessed output.
+    # Null bytes cause encoding errors in downstream line processing.
+    content = input.read.to_s.gsub("\0", "")
+    input = StringIO.new(content)
 
     ##
     ## Iterate through all lines and alternate between extract and ignore modes.

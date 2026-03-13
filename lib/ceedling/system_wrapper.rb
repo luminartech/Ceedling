@@ -75,6 +75,12 @@ class SystemWrapper
     
     stdout, stderr, status = Open3.capture3(command)
 
+    # Strip null bytes that some tools (e.g. GCC -H / -E) may inject into output.
+    # Null bytes cause ArgumentError ("string contains null byte") in downstream
+    # processing such as file path operations and YAML parsing.
+    stdout = stdout.to_s.gsub("\0", "")
+    stderr = stderr.to_s.gsub("\0", "")
+
     # If boom, then capture the actual exit code.
     # Otherwise, leave it as zero as though execution succeeded.
     exit_code = status.exitstatus.freeze if boom and !status.nil?
@@ -87,7 +93,7 @@ class SystemWrapper
       output: (stdout + stderr).to_s.freeze, 
 
       # Individual streams for detailed logging
-      stdout: stdout.freeze, #TODO PROBABLY DROP THESE TOO
+      stdout: stdout.freeze,
       stderr: stderr.freeze,
 
       # Relay full Process::Status

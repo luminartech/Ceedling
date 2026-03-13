@@ -14,10 +14,14 @@ class YamlWrapper
   def load(filepath)
     source = ERB.new(File.read(filepath)).result
     begin
-      return YAML.load(source, aliases: true)
+      result = YAML.load(source, aliases: true)
     rescue ArgumentError
-      return YAML.load(source)
+      result = YAML.load(source)
     end
+    # YAML.load("") returns false in Ruby, not nil or [].
+    # Callers typically check `result.nil? || result.empty?` which raises
+    # NoMethodError on false. Return [] for empty/false results instead.
+    result == false ? [] : result
   end
 
   def load_string(source)
